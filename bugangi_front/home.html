@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Buganji - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>body { background-color: #0f172a; }</style>
+</head>
+<body class="text-gray-200 min-h-screen flex flex-col">
+
+    <header class="bg-gray-800 border-b border-gray-700 p-4 flex justify-between items-center shadow-lg">
+        <h1 class="text-2xl font-bold text-green-400 tracking-widest">BUGANJI_OS</h1>
+        <div class="flex items-center gap-4">
+            <span id="user-name" class="text-purple-300 font-mono">Carregando...</span>
+            
+            <button id="admin-btn" onclick="goToAdmin()" class="hidden text-xs bg-purple-600 text-white px-3 py-1 rounded hover:bg-purple-500 font-bold border border-purple-400">
+                PAINEL ADMIN
+            </button>
+
+            <button onclick="logout()" class="text-xs bg-red-900 text-red-200 px-3 py-1 rounded hover:bg-red-700">SAIR</button>
+        </div>
+    </header>
+
+    <main class="flex-1 container mx-auto p-6">
+        <h2 class="text-xl mb-6 text-gray-400 font-mono">SELECIONE UMA SKILL PARA TREINAR:</h2>
+        
+        <div id="skills-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <p class="text-gray-500">Carregando dados do servidor...</p>
+        </div>
+    </main>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+        
+        // Verifica Sessão
+        const userJson = localStorage.getItem('buganji_user');
+        if (!userJson) window.location.href = 'index.html';
+        
+        const user = JSON.parse(userJson);
+
+        document.getElementById('user-name').innerText = `<User: ${user.name}>`;
+
+        // ALTERAÇÃO 2: Lógica para mostrar o botão Admin
+        // Verifica se a role salva no login é 'admin'
+        if (user.role === 'admin') {
+            document.getElementById('admin-btn').classList.remove('hidden');
+        }
+
+        // ALTERAÇÃO 3: Função de redirecionamento
+        function goToAdmin() {
+            window.location.href = 'admin.html';
+        }
+
+        // Busca Skills da API
+        async function fetchSkills() {
+            try {
+                const response = await fetch(`${API_URL}/user/${user.id}/skills`);
+                const skills = await response.json();
+                renderSkills(skills);
+            } catch (error) {
+                console.error(error);
+                alert('Erro ao conectar com a API');
+            }
+        }
+
+        function renderSkills(skills) {
+            const grid = document.getElementById('skills-grid');
+            grid.innerHTML = '';
+
+            skills.forEach(skill => {
+                const isMaster = skill.current_level >= 5; // Ajustei para 5 pois agora são 5 níveis
+                const borderColor = isMaster ? 'border-yellow-500' : 'border-gray-600';
+                const textColor = isMaster ? 'text-yellow-500' : 'text-gray-300';
+                
+                // Calcula porcentagem baseada em 5 níveis
+                const progressPercent = (skill.current_level / 5) * 100;
+
+                const html = `
+                    <div onclick="selectSkill('${skill.slug}', ${skill.current_level})" 
+                         class="bg-gray-800 border-l-4 ${borderColor} p-6 rounded shadow-lg cursor-pointer hover:-translate-y-1 transition duration-200 hover:bg-gray-750 group">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-2xl font-bold ${textColor} uppercase">${skill.name}</h3>
+                            <span class="bg-gray-900 px-3 py-1 rounded-full text-xs text-gray-400 font-mono">LVL ${skill.current_level}</span>
+                        </div>
+                        <div class="w-full bg-gray-900 h-2 rounded-full overflow-hidden">
+                            <div class="bg-gradient-to-r from-green-500 to-purple-500 h-full" style="width: ${progressPercent}%"></div>
+                        </div>
+                        <p class="mt-4 text-sm text-gray-500 group-hover:text-gray-300 transition">
+                            ${isMaster ? 'SISTEMA DOMINADO' : 'Clique para hackear o próximo nível'}
+                        </p>
+                    </div>
+                `;
+                grid.innerHTML += html;
+            });
+        }
+
+        function selectSkill(slug, level) {
+            localStorage.setItem('buganji_selected_skill', slug);
+            localStorage.setItem('buganji_skill_level', level);
+            window.location.href = 'desafio.html';
+        }
+
+        function logout() {
+            localStorage.removeItem('buganji_user');
+            window.location.href = 'index.html';
+        }
+
+        // Inicia
+        fetchSkills();
+    </script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Buganji - Níveis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>body { background-color: #0f172a; color: white; }</style>
+</head>
+<body class="flex flex-col items-center min-h-screen p-6">
+
+    <div class="w-full max-w-6xl mb-8 flex justify-between items-center">
+        <button onclick="window.location.href='home.html'" class="text-gray-400 hover:text-white">← Voltar</button>
+        <h1 id="skill-title" class="text-3xl font-bold text-green-400 uppercase">JAVASCRIPT</h1>
+    </div>
+
+    <div id="levels-container" class="grid grid-cols-1 md:grid-cols-5 gap-4 w-full max-w-6xl">
+        </div>
+
+    <div id="modal" class="hidden fixed inset-0 bg-black bg-opacity-90 flex justify-center items-center p-4 z-50">
+        <div class="bg-gray-800 border border-purple-500 p-8 rounded-xl max-w-lg w-full">
+            <h2 class="text-2xl font-bold text-purple-400 mb-2" id="modal-level-title">Nível X</h2>
+            <p id="modal-desc" class="text-gray-300 mb-6 text-sm leading-relaxed whitespace-pre-line"></p>
+            
+            <label class="block text-xs uppercase text-gray-500 mb-1">Repositório GitHub</label>
+            <input type="url" id="repo-url" placeholder="https://github.com/seu-usuario/buganji-nivel-x" 
+                   class="w-full bg-gray-900 border border-gray-600 rounded p-3 text-white mb-6 focus:border-green-500 outline-none">
+            
+            <div class="flex gap-4">
+                <button onclick="submitChallenge()" class="flex-1 bg-green-600 hover:bg-green-700 py-3 rounded font-bold">ENVIAR PARA ANÁLISE</button>
+                <button onclick="closeModal()" class="flex-1 bg-red-900 hover:bg-red-800 py-3 rounded">CANCELAR</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+        const user = JSON.parse(localStorage.getItem('buganji_user'));
+        const skillSlug = localStorage.getItem('buganji_selected_skill');
+        let currentLevelData = {}; 
+
+        // Descrições hardcoded para agilizar (ideal vir do banco)
+        const descriptions = [
+            "1. Crie Variáveis, Input, getElementById, setTimeout e Alert.",
+            "2. Funções com Return, If/Else, Switch Case e Operadores.",
+            "3. Loops (For/Map/Filter) e Lógica de validação de array.",
+            "4. Fetch API, Async/Await, Manipulação DOM avançada (Integração IA).",
+            "5. Estrutura de Dados (Pilha/Fila) e Algoritmos de Busca."
+        ];
+
+        document.getElementById('skill-title').innerText = skillSlug;
+
+        async function loadStatus() {
+            // Busca status atualizado do backend (nível + se tem pendencia)
+            const res = await fetch(`${API_URL}/user/${user.id}/skills-status`);
+            const data = await res.json();
+            const mySkill = data.find(s => s.slug === skillSlug);
+            
+            renderLevels(mySkill.current_level, mySkill.last_submission_status);
+        }
+
+        function renderLevels(currLevel, subStatus) {
+            const container = document.getElementById('levels-container');
+            container.innerHTML = '';
+
+            for (let i = 1; i <= 5; i++) {
+                let statusClass = "border-gray-700 opacity-50"; // Bloqueado
+                let btnText = "BLOQUEADO";
+                let btnAction = "";
+                let btnClass = "bg-gray-700 cursor-not-allowed";
+
+                if (i <= currLevel) {
+                    // Já completado
+                    statusClass = "border-green-500 opacity-100";
+                    btnText = "DOMINADO ✓";
+                    btnClass = "bg-green-900 text-green-200";
+                } else if (i === currLevel + 1) {
+                    // Nível Atual (Disponível ou Pendente)
+                    statusClass = "border-white opacity-100 transform scale-105 shadow-xl";
+                    
+                    if (subStatus === 'pending') {
+                        btnText = "EM ANÁLISE ⏳";
+                        btnClass = "bg-yellow-600 text-white cursor-wait";
+                    } else if (subStatus === 'rejected') {
+                        btnText = "REFEITO (TENTAR NOVAMENTE)";
+                        btnClass = "bg-red-600 hover:bg-red-500 animate-pulse";
+                        btnAction = `openModal(${i})`;
+                    } else {
+                        btnText = "INICIAR DESAFIO";
+                        btnClass = "bg-blue-600 hover:bg-blue-500";
+                        btnAction = `openModal(${i})`;
+                    }
+                }
+
+                container.innerHTML += `
+                    <div class="bg-gray-800 border-2 ${statusClass} p-4 rounded-xl flex flex-col justify-between h-64 transition">
+                        <div>
+                            <h3 class="text-xl font-bold text-white">NÍVEL ${i}</h3>
+                            <p class="text-xs text-gray-400 mt-2">${descriptions[i-1]}</p>
+                        </div>
+                        <button onclick="${btnAction}" class="w-full py-2 rounded font-bold text-sm mt-4 ${btnClass}">
+                            ${btnText}
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        let activeLevel = 0;
+        function openModal(level) {
+            activeLevel = level;
+            document.getElementById('modal-level-title').innerText = `Desafio Nível ${level}`;
+            // Aqui você poderia buscar a descrição completa do banco
+            document.getElementById('modal-desc').innerText = descriptions[level-1] + "\n\n(Crie um repositório público e cole o link abaixo)";
+            document.getElementById('modal').classList.remove('hidden');
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        async function submitChallenge() {
+            const repoUrl = document.getElementById('repo-url').value;
+            if(!repoUrl) return alert("Cole o link do GitHub!");
+
+            const res = await fetch(`${API_URL}/submit-challenge`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    userId: user.id,
+                    skillSlug: skillSlug,
+                    level: activeLevel,
+                    repoUrl
+                })
+            });
+
+            if(res.ok) {
+                alert("Código enviado! Aguarde a correção do Admin.");
+                closeModal();
+                loadStatus(); // Recarrega para mostrar "Em Análise"
+            } else {
+                alert("Erro ao enviar.");
+            }
+        }
+
+        loadStatus();
+    </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buganji - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; font-family: 'Courier New', Courier, monospace; }
+        .glitch-text { text-shadow: 2px 2px #7c3aed; }
+    </style>
+</head>
+<body class="flex items-center justify-center h-screen text-gray-200">
+
+    <div class="w-full max-w-md bg-gray-800 p-8 rounded-xl shadow-2xl border border-gray-700">
+        <h1 class="text-4xl font-bold text-center mb-2 text-green-400 glitch-text">BUGANJI</h1>
+        <p class="text-center text-gray-400 mb-8 text-sm">Compile sua carreira ou morra tentando.</p>
+
+        <div id="login-box">
+            <h2 class="text-xl mb-4 font-semibold text-purple-400">Login</h2>
+            <input type="email" id="login-email" placeholder="Email" class="w-full p-3 mb-3 bg-gray-900 border border-gray-600 rounded text-white focus:outline-none focus:border-green-500">
+            <input type="password" id="login-pass" placeholder="Senha" class="w-full p-3 mb-4 bg-gray-900 border border-gray-600 rounded text-white focus:outline-none focus:border-green-500">
+            <button onclick="handleLogin()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded transition duration-200">ENTRAR</button>
+            <p class="mt-4 text-center text-sm">
+                Ainda não é um bug? <span class="text-purple-400 cursor-pointer hover:underline" onclick="toggleForms()">Crie sua conta</span>
+            </p>
+        </div>
+
+        <div id="register-box" class="hidden">
+            <h2 class="text-xl mb-4 font-semibold text-purple-400">Novo Jogador</h2>
+            <input type="text" id="reg-name" placeholder="Nome de Dev" class="w-full p-3 mb-3 bg-gray-900 border border-gray-600 rounded text-white focus:outline-none focus:border-green-500">
+            <input type="email" id="reg-email" placeholder="Email" class="w-full p-3 mb-3 bg-gray-900 border border-gray-600 rounded text-white focus:outline-none focus:border-green-500">
+            <input type="password" id="reg-pass" placeholder="Senha" class="w-full p-3 mb-4 bg-gray-900 border border-gray-600 rounded text-white focus:outline-none focus:border-green-500">
+            <button onclick="handleRegister()" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded transition duration-200">CADASTRAR</button>
+            <p class="mt-4 text-center text-sm">
+                Já tem conta? <span class="text-green-400 cursor-pointer hover:underline" onclick="toggleForms()">Fazer Login</span>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        function toggleForms() {
+            document.getElementById('login-box').classList.toggle('hidden');
+            document.getElementById('register-box').classList.toggle('hidden');
+        }
+
+        async function handleLogin() {
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-pass').value;
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Salva sessão
+                    localStorage.setItem('buganji_user', JSON.stringify(data));
+                    window.location.href = 'home.html';
+                } else {
+                    alert(data.message || 'Erro ao entrar');
+                }
+            } catch (error) {
+                console.error(error);
+                alert('Erro de conexão com o servidor');
+            }
+        }
+
+        async function handleRegister() {
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-pass').value;
+
+            try {
+                const response = await fetch(`${API_URL}/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    alert('Conta criada! Faça login.');
+                    toggleForms();
+                } else {
+                    alert(data.message || 'Erro ao cadastrar');
+                }
+            } catch (error) {
+                alert('Erro de conexão');
+            }
+        }
+    </script>
+</body>
+</html>

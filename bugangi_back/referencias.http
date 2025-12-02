@@ -1,0 +1,92 @@
+@baseUrl = http://localhost:3000
+@contentType = application/json
+
+### ============================================================================
+### 1. AUTENTICAÇÃO
+### ============================================================================
+
+### 1.1. CRIAR NOVO USUÁRIO (Aluno)
+POST {{baseUrl}}/register
+Content-Type: {{contentType}}
+
+{
+    "name": "Aluno Teste",
+    "email": "aluno@buganji.com",
+    "password": "123"
+}
+
+### 1.2. FAZER LOGIN
+POST {{baseUrl}}/login
+Content-Type: {{contentType}}
+
+{
+    "email": "mvscmarcos@gmail.com",
+    "password": "123"
+}
+
+### ============================================================================
+### 2. VISÃO DO ALUNO
+### ============================================================================
+
+### 2.1. VERIFICAR STATUS DAS SKILLS
+# (Supondo ID 1 para o usuário criado acima)
+# Deve retornar level 0 e last_submission_status null
+GET {{baseUrl}}/user/1/skills-status
+
+### 2.2. ENVIAR DESAFIO (Tentar passar para o Nível 1 de JS)
+POST {{baseUrl}}/submit-challenge
+Content-Type: {{contentType}}
+
+{
+    "userId": 1,
+    "skillSlug": "javascript",
+    "level": 1,
+    "repoUrl": "https://github.com/aluno-teste/meu-desafio-js-nivel-1"
+}
+
+### 2.3. TENTAR ENVIAR NOVAMENTE (Deve dar erro pois já está pendente)
+POST {{baseUrl}}/submit-challenge
+Content-Type: {{contentType}}
+
+{
+    "userId": 1,
+    "skillSlug": "javascript",
+    "level": 1,
+    "repoUrl": "https://github.com/outro-link"
+}
+
+### ============================================================================
+### 3. VISÃO DO ADMIN (MESTRE)
+### ============================================================================
+
+### 3.1. LISTAR TODAS AS SUBMISSÕES PENDENTES
+# Aqui você vai descobrir o ID da submissão para aprovar
+GET {{baseUrl}}/admin/submissions
+
+### 3.2. APROVAR SUBMISSÃO
+# Troque "submissionId": 1 pelo ID que apareceu na lista acima
+POST {{baseUrl}}/admin/review
+Content-Type: {{contentType}}
+
+{
+    "submissionId": 1,
+    "action": "approve"
+}
+
+### 3.3. REPROVAR SUBMISSÃO (Teste opcional)
+# Caso queira testar a reprovação
+POST {{baseUrl}}/admin/review
+Content-Type: {{contentType}}
+
+{
+    "submissionId": 1,
+    "action": "reject"
+}
+
+### ============================================================================
+### 4. VERIFICAÇÃO FINAL
+### ============================================================================
+
+### 4.1. VERIFICAR SE O NÍVEL SUBIU
+# Agora o JavaScript deve estar com current_level: 1
+GET {{baseUrl}}/user/1/skills-status
